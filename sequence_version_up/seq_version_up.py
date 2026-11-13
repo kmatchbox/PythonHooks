@@ -1,11 +1,11 @@
 """
 Script Name: Sequence Verion Up
-Script Version: 1.0
+Script Version: 1.1
 Flame Version: 2021
 Author: Kyle Obley (info@kyleobley.com)
 
 Creation date: 09.03.21
-Modified date: 28.06.25
+Modified date: 13.11.26
 
 Description:
 
@@ -13,6 +13,8 @@ Description:
     of clip_tag##_mmdd to match and be updated.
 
 Change Log:
+
+    v1.1: Removed a debug print line.
 
     v1.0: Removed the strip method which was not working where a version would
           hit a number that ended in a 0.
@@ -53,7 +55,6 @@ def version_up(selection):
             match = re.match(fr'{tag}(\d+)', item)
             if match:
                 number_str = match.group(1)
-                print(number_str)
                 number = int(number_str) + 1
                 item = tag + str(number).zfill(2)
                 foundTag = True
