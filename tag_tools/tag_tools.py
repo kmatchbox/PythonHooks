@@ -19,11 +19,11 @@
 
 """
 Script Name:    Tag Tools
-Script Version: 1.6.0
+Script Version: 1.7.0
 Flame Version:  2025.1
 Written by:     Kyle Obley
 Creation Date:  03.12.26
-Update Date:    11.02.26
+Update Date:    19.11.26
 
 License:        GNU General Public License v3.0 (GPL-3.0) - see LICENSE file for details
 
@@ -51,6 +51,9 @@ To install:
     Copy script into /opt/Autodesk/shared/python/tag_tools
 
 Updates:
+    v1.7 19.11.26
+        - Handles scenarios if there's both a mov and mp4 of the same name in the folder.
+
     v1.6 11.02.26
         - Updated to PyFlameLib v5.5.3 - Fixes screenGeometry error with Flame 2027.2.
 
@@ -101,6 +104,7 @@ import flame
 import shutil
 import csv
 import time
+from collections import defaultdict
 from lib.qt_metadata import QuickTimeFile
 from lib.pyflame_lib_tag_tools import *
 
@@ -273,23 +277,27 @@ against the name of a .mov or .mp4.\n\nIf a match is found, then it will copy th
         extensions = ('.mov', '.mp4')
         files = [f for f in os.listdir(source_dir) if f.lower().endswith(extensions)]
 
-        # Use a directory lookup to find a match
+        # Group files by base name so multiple extensions are handled together
+        files_by_name = defaultdict(list)
+        for f in files:
+            files_by_name[os.path.splitext(f)[0]].append(f)
+
         selection_map = {item.name.get_value(): item for item in selection}
 
-        for f in files:
-            base_name = os.path.splitext(f)[0]
+        for base_name, file_list in files_by_name.items():
             match = selection_map.get(base_name)
+            if not match:
+                continue
 
-            # Found a match. Extract the tags and send to post export function.
-            if match:
-                print(f"[ Tag Tools ] Match found: {match.name.get_value()} -> {f}")
+            tags = list_to_string(match.tags.get_value())
+
+            # Debug the list
+            #print (f"File List: {file_list}")
+
+            for f in file_list:
                 matched_file = os.path.join(source_dir, f)
+                print(f"[ Tag Tools ] Match found: {base_name} -> {f}")
 
-                # Create an empty tags & Get existing tags
-                tags = []
-                tags = list_to_string(match.tags.get_value())
-
-                # Send to our post export function
                 set_tags_post_export(matched_file, tags)
 
                 print(f"[ Tag Tools ] Updated {f} with the following tags: {tags}\n")
