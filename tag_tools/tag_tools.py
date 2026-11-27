@@ -19,11 +19,11 @@
 
 """
 Script Name:    Tag Tools
-Script Version: 1.7.0
+Script Version: 1.8.0
 Flame Version:  2025.1
 Written by:     Kyle Obley
 Creation Date:  03.12.26
-Update Date:    19.11.26
+Update Date:    27.11.26
 
 License:        GNU General Public License v3.0 (GPL-3.0) - see LICENSE file for details
 
@@ -51,6 +51,9 @@ To install:
     Copy script into /opt/Autodesk/shared/python/tag_tools
 
 Updates:
+    v1.8 27.11.26
+        - Added function to set both the internal name and audio at the same time.
+
     v1.7 19.11.26
         - Handles scenarios if there's both a mov and mp4 of the same name in the folder.
 
@@ -113,7 +116,7 @@ from lib.pyflame_lib_tag_tools import *
 # ==============================================================================
 
 SCRIPT_NAME    = 'Tag Tools'
-SCRIPT_VERSION = 'v1.6.0'
+SCRIPT_VERSION = 'v1.8.0'
 SCRIPT_PATH    = os.path.abspath(os.path.dirname(__file__))
 
 
@@ -164,6 +167,7 @@ def set_tag(sequence, tag_name, value):
     # Get existing tags
     tags = sequence.tags.get_value()
 
+    print ("\n")
     print(f"[ Tag Tools ] Sequence:      {sequence.name.get_value()}")
     print(f"[ Tag Tools ] Current tags:  {tags}")
 
@@ -352,6 +356,10 @@ def set_audio(selection):
 
         else:
             print(f"[ Tag Tools ] The seuqnece {item.name.get_value()} has no audio files.")
+
+def set_internal_name_and_audio(selection):
+    set_internal_name(selection)
+    set_audio(selection)
 
 def get_tags_from_qt(selection):
     for clip in selection:
@@ -948,8 +956,16 @@ def get_media_panel_custom_ui_actions():
             "order": 1,
             "actions": [
                 {
-                    "name": "Current Name → Internal Name",
+                    "name": "Current Name + Audio → Internal Name + Audio",
                     "order": 1,
+                    "isVisable": sequence_selected,
+                    "isEnabled": sequence_selected,
+                    "execute": set_internal_name_and_audio,
+                    "minimumVersion": "2025.1"
+                },
+                {
+                    "name": "Current Name → Internal Name",
+                    "order": 2,
                     "isVisable": sequence_selected,
                     "isEnabled": sequence_selected,
                     "execute": set_internal_name,
@@ -957,7 +973,7 @@ def get_media_panel_custom_ui_actions():
                 },
                 {
                     "name": "Current Name → Client Name",
-                    "order": 2,
+                    "order": 3,
                     "isVisable": sequence_selected,
                     "isEnabled": sequence_selected,
                     "execute": set_client_name,
@@ -965,7 +981,7 @@ def get_media_panel_custom_ui_actions():
                 },
                 {
                     "name": "Current Name → Both (Split internal__client)",
-                    "order": 2,
+                    "order": 4,
                     "isVisable": sequence_selected,
                     "isEnabled": sequence_selected,
                     "execute": set_internal_and_client_name,
@@ -973,7 +989,7 @@ def get_media_panel_custom_ui_actions():
                 },
                 {
                     "name": "Current Audio → Audio",
-                    "order": 3,
+                    "order": 5,
                     "isVisable": sequence_selected,
                     "isEnabled": sequence_selected,
                     "execute": set_audio,
@@ -981,7 +997,7 @@ def get_media_panel_custom_ui_actions():
                 },
                 {
                     "name": "Sequences → MediaHub Files",
-                    "order": 4,
+                    "order": 6,
                     "isVisable": sequence_selected,
                     "isEnabled": sequence_selected,
                     "execute": sync_tags_to_qt,
@@ -989,7 +1005,7 @@ def get_media_panel_custom_ui_actions():
                 },
                 {
                     "name": "Get tags from imported QuickTime(s)",
-                    "order": 5,
+                    "order": 7,
                     "isVisable": qt_selected_flame,
                     "isEnabled": qt_selected_flame,
                     "execute": get_tags_from_qt,
