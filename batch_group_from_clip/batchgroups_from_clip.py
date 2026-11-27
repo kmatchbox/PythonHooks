@@ -1,16 +1,18 @@
 """
 Script Name: Batchgroups From Clips
-Script Version: 1.7
+Script Version: 1.9
 Flame Version: 2025
 
 Creation date: 03.08.21
-Modified date: 02.11.26
+Modified date: 26.11.26
 
 Description:
 
     Creates a batchgroup from selected clips.
 
 Change Log:
+
+    v1.9: Fixed framerate issue.
 
     v1.8: Fixed PySide Geometry issue in 2027.2
 
@@ -398,12 +400,14 @@ def create_write_node(clip, shot_num, tape_name, task):
     # If we're on 2026 or below, explicitly set metadata otherwise 2027+ handles this automatically.
     if flame_ver < 2027:
         write_node.shot_name = str(shot_num)
-        write_node.frame_rate = clip.frame_rate
         write_node.source_timecode = clip.start_time
         write_node.record_timecode = clip.start_time
         write_node.tape_name = tape_name
     else:
         write_node.basic_metadata_input = "Use Metadata Input"
+
+    # Framerate appears to not be taken from metadata input so set it here regardless of version.
+    write_node.frame_rate = clip.frame_rate
 
     # Check if we have in/out marks and they're type PyTime
     # otherwise the script will fail
