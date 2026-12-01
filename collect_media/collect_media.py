@@ -624,7 +624,7 @@ def collect_media():
 
         # Let's give the user a pretty info message
         dialog = flame.messages.show_in_dialog(
-            title ="Collect Media (v1.0)",
+            title ="Collect Media (v1.1)",
             message = "Scraping complete.\n\nProgress and final archive command are in the console.",
             type = "info",
             buttons = ["Close"])
@@ -635,7 +635,7 @@ def collect_media():
 
 def show_message(selection):
     dialog = flame.messages.show_in_dialog(
-        title ="Collect Media (v1.0)",
+        title ="Collect Media (v1.1)",
         message = "IMPORT: Only works on the current workspace. Please select if you want to only search for uncached media or everything.\n\nProgress and final archive command are in the console.",
         type = "warning",
         buttons = ["Everything", "Uncached Only"],
