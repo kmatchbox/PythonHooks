@@ -19,11 +19,11 @@
 
 """
 Script Name:    Collect Media
-Script Version: 1.0.2
+Script Version: 1.1
 Flame Version:  2023
 Written by:     Kyle Obley
 Creation Date:  08.10.21
-Update Date:    12.08.26
+Update Date:    12.01.26
 
 License:        GNU General Public License v3.0 (GPL-3.0) - see LICENSE file for details
 
@@ -53,6 +53,9 @@ To install:
     Copy script into /opt/Autodesk/shared/python/collect_media
 
 Updates:
+
+    v1.1 12.01.26
+        - Re-wrote the get_file_sequence function. It was no longer working properly. Unsure when it stopped, only noticed the error in 2027.2. Might have existed before.
 
     v1.0.2 08.12.21
         - Adjusted formating to adhear to Logik-Portal requirements.
@@ -322,12 +325,12 @@ def extract_segment_info(segment):
 def get_file_sequence(filepath):
     import os
     import re
-    import glob
 
-    exlude_list = ["mp4", "mov", "mxf", "braw", "r3d"]
+    # QTs & camera raw
+    exclude_list = ["mp4", "mov", "mxf", "braw", "r3d"]
     sequence = []
-    ext = filepath.split(".")[-1].lower()
-    if ext in exlude_list:
+    ext = os.path.splitext(filepath)[1].lstrip(".").lower()
+    if ext in exclude_list:
         if os.path.isfile(filepath):
 
             # Make an exception for Red. Send path instead with trailing slash
@@ -336,21 +339,25 @@ def get_file_sequence(filepath):
 
             sequence.append(filepath)
     else:
-        try:
-            first_frame_number = re.findall(r'\d+', filepath)[-1]
-            padding = len(first_frame_number)
-            question_marks = ''.join([char*padding for char in "?"])
-            # sanitises filepath incase someone put brackets in the name
-            sanatised_filepath = glob.escape(filepath)
-            glob_to_search = sanatised_filepath.replace(str(first_frame_number) + "." + ext, question_marks + "." + ext)
-            if os.path.isfile(filepath):
-                sequence = glob.glob(glob_to_search)
-        except:
-            if os.path.isfile(filepath):
-                sequence.append(filepath)
+        # Range: name.[1001-1047].exr
+        m = re.search(r"\[(\d+)-(\d+)\]", os.path.basename(filepath))
+        if m:
+            start, end = m.groups()
+            pad = len(start)
+            head = filepath[:filepath.rindex("[")]
+            tail = filepath[filepath.rindex("]") + 1:]
+
+            for n in range(int(start), int(end) + 1):
+                frame_path = f"{head}{n:0{pad}d}{tail}"
+                if os.path.isfile(frame_path):
+                    sequence.append(frame_path)
+
+        # Single frame / regular file
+        elif os.path.isfile(filepath):
+            sequence.append(filepath)
 
     if sequence:
-        return sorted(sequence)
+        return sequence
 
 #
 # Scrape Workspace
