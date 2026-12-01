@@ -19,7 +19,7 @@
 
 """
 Script Name:    Collect Media
-Script Version: 1.1
+Script Version: 1.1.1
 Flame Version:  2023
 Written by:     Kyle Obley
 Creation Date:  08.10.21
@@ -53,6 +53,9 @@ To install:
     Copy script into /opt/Autodesk/shared/python/collect_media
 
 Updates:
+
+    v1.1.1 12.01.26
+        - The previous fix only worked on 2027.2 and broke older versions due to how Flame now returns the filepath. get_file_seuence has been udpated to work for both methods.
 
     v1.1 12.01.26
         - Re-wrote the get_file_sequence function. It was no longer working properly. Unsure when it stopped, only noticed the error in 2027.2. Might have existed before.
@@ -325,6 +328,7 @@ def extract_segment_info(segment):
 def get_file_sequence(filepath):
     import os
     import re
+    import glob
 
     # QTs & camera raw
     exclude_list = ["mp4", "mov", "mxf", "braw", "r3d"]
@@ -339,10 +343,12 @@ def get_file_sequence(filepath):
 
             sequence.append(filepath)
     else:
-        # Range: name.[1001-1047].exr
-        m = re.search(r"\[(\d+)-(\d+)\]", os.path.basename(filepath))
-        if m:
-            start, end = m.groups()
+        range_match = re.search(r"\[(\d+)-(\d+)\]", os.path.basename(filepath))
+        frame_match = re.search(r"\.(\d+)(\.[^./\\]+)$", filepath)
+
+        # New Flame (2027.2+): file.[1001-1010].exr -> build paths from the range
+        if range_match:
+            start, end = range_match.groups()
             pad = len(start)
             head = filepath[:filepath.rindex("[")]
             tail = filepath[filepath.rindex("]") + 1:]
@@ -352,7 +358,18 @@ def get_file_sequence(filepath):
                 if os.path.isfile(frame_path):
                     sequence.append(frame_path)
 
-        # Single frame / regular file
+        # Old Flame (2027.1 and lower): file.1001.exr -> find the rest on disk
+        elif frame_match and os.path.isfile(filepath):
+            pad = len(frame_match.group(1))
+            head = filepath[:frame_match.start(1)]
+            tail = filepath[frame_match.end(1):]
+
+            # glob narrows the search, the regex makes sure the wildcard is digits only
+            pattern = re.compile(re.escape(head) + rf"\d{{{pad}}}" + re.escape(tail) + "$")
+            candidates = glob.glob(glob.escape(head) + "?" * pad + glob.escape(tail))
+            sequence = sorted(p for p in candidates if pattern.match(p))
+
+        # Regular single file with no frame number
         elif os.path.isfile(filepath):
             sequence.append(filepath)
 
@@ -624,7 +641,7 @@ def collect_media():
 
         # Let's give the user a pretty info message
         dialog = flame.messages.show_in_dialog(
-            title ="Collect Media (v1.1)",
+            title ="Collect Media (v1.1.1)",
             message = "Scraping complete.\n\nProgress and final archive command are in the console.",
             type = "info",
             buttons = ["Close"])
@@ -635,7 +652,7 @@ def collect_media():
 
 def show_message(selection):
     dialog = flame.messages.show_in_dialog(
-        title ="Collect Media (v1.1)",
+        title ="Collect Media (v1.1.1)",
         message = "IMPORT: Only works on the current workspace. Please select if you want to only search for uncached media or everything.\n\nProgress and final archive command are in the console.",
         type = "warning",
         buttons = ["Everything", "Uncached Only"],
